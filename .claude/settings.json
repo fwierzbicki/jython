@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew :core:*)",
+      "Bash(./gradlew -q :core:*)",
+      "Bash(python3 tools/pydiff.py:*)",
+      "Bash(python3 tools/cpython_target.py:*)",
+      "Read(//**/cpython/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_edits.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_gradle.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

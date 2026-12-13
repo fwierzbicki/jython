@@ -80,3 +80,6 @@ bugtests/test*jar
 bugtests/test*cache/
 bugtests/test*javapackage/
 
+
+# Per-user AI agent settings (shared settings are .claude/settings.json)
+.claude/settings.local.json
