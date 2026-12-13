@@ -42,7 +42,32 @@ so where it disagrees with CPython 3.11, CPython wins.
    class with the same message text.
    Done when the new tests pass.
 
-5. **Verify against CPython.** Run `./gradlew :core:test`, then
+5. **Have a fresh reviewer try to break it.** Your tests encode your own
+   reading of the C code, so passing them shows only that you agree with
+   yourself. Skip this step for a port with no branching (a one-line
+   delegation); otherwise give a reviewer that has none of your context
+   (in Claude Code, a subagent) this brief, with the paths filled in:
+
+   > You are checking a Java port of CPython 3.11 behaviour for divergence.
+   > Specification: `<C function(s)>` in `../cpython/<file>.c`.
+   > Port: `<method(s)>` in `core/src/main/java/<path>.java`.
+   > Existing tests: `<test file>`. Read all three; change nothing.
+   > Find inputs where the port behaves differently from CPython: a different
+   > result, exception type or message, or a case CPython handles that the
+   > port does not. Look hardest at argument conversion (`__index__`,
+   > subclasses of int/str, bool), negative and huge values, empty inputs,
+   > `None` defaults, overflow, and the order in which errors are checked.
+   > Report each as a Python snippet, the output CPython 3.11 gives, and
+   > the line of Java you expect to differ. Report nothing you cannot tie
+   > to a line of the C source.
+
+   Check every reported case yourself, with `python3.11 -c` for the CPython
+   side and a test or `pydiff` for the Jython side. A confirmed divergence
+   becomes a test, red first, then a fix; a refuted one is dropped. Run one
+   more round only if the first confirmed something.
+   Done when each reported case is confirmed (and tested) or refuted.
+
+6. **Verify against CPython.** Run `./gradlew :core:test`, then
    `python3 tools/pydiff.py -c '...'` on the cases where the interpreter can
-   already reach the code. Done when both pass and every case from step 1
-   is covered by a test.
+   already reach the code. Done when both pass and every case from steps 1
+   and 5 is covered by a test.

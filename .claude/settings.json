@@ -4,8 +4,7 @@
       "Bash(./gradlew :core:*)",
       "Bash(./gradlew -q :core:*)",
       "Bash(python3 tools/pydiff.py:*)",
-      "Bash(python3 tools/cpython_target.py:*)",
-      "Read(//**/cpython/**)"
+      "Bash(python3 tools/cpython_target.py:*)"
     ]
   },
   "hooks": {
@@ -25,6 +24,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_gradle.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_commit.py\""
           }
         ]
       }

@@ -11,6 +11,9 @@ specification for every behaviour, error type and error message.
 - Every behaviour change comes with a test.
 - A failing test is fixed in the code under test. Altering or bypassing a
   test, or removing behaviour, to make it pass is not a fix.
+  `python3 tools/bar_guard.py` lists staged changes that look like that
+  (disabled tests, lost assertions, dropped examples); a commit with any of
+  them says why in its message.
 
 ## Live code and legacy code
 
