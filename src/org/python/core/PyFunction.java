@@ -3,7 +3,6 @@ package org.python.core;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 
 import org.python.expose.ExposedDelete;
 import org.python.expose.ExposedGet;
@@ -508,49 +507,19 @@ public class PyFunction extends PyObject implements InvocationHandler, Traversep
             // InvocationHandler is special, since it's a single method interface
             // that we implement, but if we coerce to it we want the arguments
             return c.cast( this );
-        } else if (c.isInterface()) {
-            if (c.getDeclaredMethods().length == 1 && c.getInterfaces().length == 0) {
-                // Proper single method interface
-                return proxy(c);
-            } else {
-                // Try coerce to interface with multiple overloaded versions of
-                // the same method (name)
-                String name = null;
-                for (Method method : c.getMethods()) {
-                    if (method.getDeclaringClass() != Object.class) {
-                        if (method.isDefault()) {
-                            continue;
-                        }
-                        if (name == null || name.equals(method.getName())) {
-                            name = method.getName();
-                        } else {
-                            name = null;
-                            break;
-                        }
-                    }
-                }
-                if (name != null) { // single unique method name
-                    return proxy(c);
-                }
+        } else {
+            Object proxy = FunctionalInterfaces.proxy(c, this);
+            if (proxy != null) {
+                return proxy;
             }
         }
         return super.__tojava__(c);
     }
 
-    private Object proxy( Class<?> c ) {
-        return Proxy.newProxyInstance(c.getClassLoader(), new Class[]{c}, this);
-    }
-
     @Override
     public Object invoke( Object proxy, Method method, Object[] args ) throws Throwable {
         // Handle invocation when invoked through Proxy (as coerced to single method interface)
-        if (method.getDeclaringClass() == Object.class || method.isDefault()) {
-            return method.invoke( this, args );
-        } else if (args == null || args.length == 0) {
-            return __call__().__tojava__(method.getReturnType());
-        } else {
-            return __call__(Py.javas2pys(args)).__tojava__(method.getReturnType());
-        }
+        return FunctionalInterfaces.invoke(this, proxy, method, args);
     }
 
     @Override

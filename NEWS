@@ -48,6 +48,10 @@ New Features
       the registry or on the command line. The default (for now) is true.
 
 Jython 2.7.5b2 Bugs fixed
+    - A Python function or bound method is now accepted for java.util.function
+      interfaces, Comparator and other interfaces that have static or default
+      methods, or redeclare Object methods, beside their single abstract method.
+      Default methods such as Comparator.reversed() can be called on the result.
 
 
 Jython 2.7.5b1 Bugs fixed

@@ -23,8 +23,11 @@ from java.net import URI
 from java.io import (ByteArrayInputStream, ByteArrayOutputStream, File, FileInputStream,
                      FileNotFoundException, FileOutputStream, FileWriter, ObjectInputStream,
                      ObjectOutputStream, OutputStreamWriter, UnsupportedEncodingException)
-from java.util import ArrayList, Date, HashMap, Hashtable, StringTokenizer, Vector
+from java.util import (ArrayList, Collections, Comparator, Date, HashMap, Hashtable,
+    StringTokenizer, Vector)
 from java.util.concurrent import Executors
+from java.util.function import Function
+from java.util.stream import Collectors
 
 from java.awt import Dimension, Color, Component, Container
 from java.awt.event import ComponentEvent
@@ -990,6 +993,46 @@ class SingleMethodInterfaceTest(unittest.TestCase):
         self.assertEqual(obj.data, [42])
 
 
+class FunctionalInterfaceTest(unittest.TestCase):
+    """Python callables coerce to interfaces whose single abstract method sits among static
+    methods, default methods and redeclared Object methods (Function, Comparator)."""
+
+    def test_function_in_stream_map(self):
+        a = ArrayList([3, 1, 2])
+        self.assertEqual(list(a.stream().map(lambda x: x * 2).collect(Collectors.toList())),
+                         [6, 2, 4])
+
+    def test_comparator_in_sort(self):
+        a = ArrayList([3, 1, 2])
+        Collections.sort(a, lambda x, y: cmp(y, x))
+        self.assertEqual(list(a), [3, 2, 1])
+
+    def test_bound_method_comparator(self):
+        class Ordering(object):
+            def compare(self, x, y):
+                return cmp(len(x), len(y))
+        a = ArrayList(["ccc", "a", "bb"])
+        Collections.sort(a, Ordering().compare)
+        self.assertEqual(list(a), ["a", "bb", "ccc"])
+
+    def test_default_methods(self):
+        a = ArrayList(["ccc", "a", "bb"])
+        Collections.sort(a, Comparator.comparing(lambda s: len(s)).reversed())
+        self.assertEqual(list(a), ["ccc", "bb", "a"])
+        self.assertEqual(Function.identity().andThen(lambda x: x + 1).apply(1), 2)
+
+    def test_object_methods(self):
+        r = Collections.reverseOrder(lambda x, y: cmp(x, y))
+        self.assertTrue(r.equals(r))
+        self.assertEqual(r.compare(1, 2), 1)
+
+    def test_exception_propagates(self):
+        def boom(x):
+            raise ValueError("boom")
+        with self.assertRaises(ValueError):
+            Function.identity().andThen(boom).apply(1)
+
+
 def test_main():
     test_support.run_unittest(
         BeanPropertyTest,
@@ -1012,6 +1055,7 @@ def test_main():
         TreePathTest,
         UnicodeTest,
         SingleMethodInterfaceTest,
+        FunctionalInterfaceTest,
         )
 
 

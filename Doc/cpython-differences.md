@@ -78,11 +78,11 @@ except (Exception, JavaException), e:
 
 The one exception observed is I/O: `except IOError` does catch `java.io.FileNotFoundException`. Keep both behaviors, since existing code depends on them, but document them prominently.
 
-### One integration bug to fix
+### One integration bug, now fixed
 
-A Python function is not accepted for some of the most common Java 8 interfaces. `stream.map(lambda x: x * 2)` and `Collections.sort(a, lambda x, y: ...)` both raise "can't be coerced".
+A Python function was not accepted for some of the most common Java 8 interfaces. `stream.map(lambda x: x * 2)` and `Collections.sort(a, lambda x, y: ...)` both raised "can't be coerced".
 
-`PyFunction.__tojava__` looks for a single abstract method name, but it also counts static methods (`Function.identity`) and redeclared `Object` methods (`Comparator.equals`). Skipping both, as Java's own definition of a functional interface does, fixes it: in a trial build both calls worked and test_java_integration still passed. The change is not in the repository.
+`PyFunction.__tojava__` and `PyMethod.__tojava__` looked for a single abstract method name, but also counted static methods (`Function.identity`) and redeclared `Object` methods (`Comparator.equals`). They now share `FunctionalInterfaces`, which skips both, as Java's own definition of a functional interface does. Default methods such as `Comparator.reversed()` and `Function.andThen()` also work on the result. `FunctionalInterfaceTest` in test_java_integration covers this.
 
 ## Keep, but narrow the gap
 
@@ -177,7 +177,7 @@ Importing is not the same as working. `wave` imports, but writing 16-bit audio t
 ### Suggested order
 
 1. Add `hmac.compare_digest` and `hashlib.pbkdf2_hmac`.
-2. Accept Python functions for `Function`, `Comparator` and similar interfaces.
+2. ~~Accept Python functions for `Function`, `Comparator` and similar interfaces.~~ Done.
 3. Fix `__hash__` truncation and negative `__len__`.
 4. Add the missing pure-Python modules to the build.
 5. Port the Mersenne Twister.
