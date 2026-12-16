@@ -319,6 +319,27 @@ class CPython315Frame extends PyFrame<CPython315Code> {
                         break;
                     }
 
+                    case Opcode315.BINARY_SLICE: {
+                        // container[start:stop]
+                        // container | start | stop | -> | res |
+                        // --------------------------^sp -------^sp
+                        sp -= 2;
+                        int top = sp - 1;
+                        PySlice slice = new PySlice(s[sp], s[sp + 1]);
+                        s[top] = PySequence.getItem(s[top], slice);
+                        break;
+                    }
+
+                    case Opcode315.STORE_SLICE: {
+                        // container[start:stop] = v
+                        // v | container | start | stop | -> |
+                        // ------------------------------^sp -^sp
+                        sp -= 4;
+                        PySlice slice = new PySlice(s[sp + 2], s[sp + 3]);
+                        PySequence.setItem(s[sp + 1], slice, s[sp]);
+                        break;
+                    }
+
                     case Opcode315.STORE_SUBSCR: // w[v] = u
                         // u | w | v | -> |
                         // -----------^sp -^sp
@@ -578,6 +599,16 @@ class CPython315Frame extends PyFrame<CPython315Code> {
                         Object f = s[sp];
                         s[sp++] = Callables.callEx(f, callArgsAsTuple(f, args), kwargs);
                         ip += Opcode315.INLINE_CACHE_ENTRIES_CALL_FUNCTION_EX;
+                        break;
+                    }
+
+                    case Opcode315.BUILD_SLICE: {
+                        // start | stop | [step] | -> | slice |
+                        // ---------------------^sp ---------^sp
+                        Object step = oparg == 3 ? s[--sp] : null;
+                        Object stop = s[--sp];
+                        int top = sp - 1;
+                        s[top] = new PySlice(s[top], stop, step);
                         break;
                     }
 

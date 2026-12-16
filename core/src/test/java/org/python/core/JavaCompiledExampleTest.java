@@ -99,6 +99,8 @@ class JavaCompiledExampleTest extends UnitTestSupport {
 
         Path outFile = CPython315CodeTest.PYC_DIR.resolve(name + ".cpython-315.out");
         if (!Files.exists(outFile)) { fail("no CPython output " + outFile); }
-        assertEquals(Files.readString(outFile), outBytes.toString(StandardCharsets.UTF_8));
+        // CPython wrote "\n" line endings; println gives "\r\n" on Windows.
+        assertEquals(Files.readString(outFile),
+                outBytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
 }

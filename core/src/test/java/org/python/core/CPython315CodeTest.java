@@ -154,7 +154,7 @@ class CPython315CodeTest extends UnitTestSupport {
     @ParameterizedTest(name = "{0}.py")
     @ValueSource(strings = {"load_store_name", "unary_op", "binary_op", "bool_left_arith",
             "bool_right_arith", "comparison", "tuple_index", "list_index", "call_method_builtin",
-            "builtins_module", "not_op", "subscr_slice", "call_kw"})
+            "builtins_module", "not_op", "subscr_slice", "slice_ops", "call_kw"})
     void executeSimple(String name) {
         CPython315Code code = readCode(name);
         PyDict globals = new PyDict();

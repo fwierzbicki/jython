@@ -40,16 +40,18 @@ group = 'org.python'
 
 /*
  * Code is generated from, and tests compare with, CPython 3.15. Specify its
- * executable with -Pcpython=<executable>, otherwise we use a sibling CPython
- * build (../cpython/python.exe on macOS, ../cpython/python elsewhere) if
- * present, and finally "python" from the path. A relative path is resolved
- * here, not in the sub-project. The compiler also reads CPython's source tree
- * (the grammar, Python.asdl, opcode metadata): specify it with
- * -PcpythonSource=<dir>, by default ../cpython.
+ * executable with -Pcpython=<executable> or the environment variable
+ * JYTHON_CPYTHON (which avoids quoting a Windows path for PowerShell),
+ * otherwise we use a sibling CPython build (../cpython/python.exe on macOS,
+ * ../cpython/python elsewhere) if present, and finally "python" from the
+ * path. A relative path is resolved here, not in the sub-project. The
+ * compiler also reads CPython's source tree (the grammar, Python.asdl,
+ * opcode metadata): specify it with -PcpythonSource=<dir>, by default
+ * ../cpython.
  */
-ext.cpythonExecutable = findProperty('cpython')?.with {
+ext.cpythonExecutable = (findProperty('cpython') ?: System.getenv('JYTHON_CPYTHON'))?.with {
     // A path is relative to this directory, a bare name found on the path.
-    it.contains('/') ? file(it).path : it
+    (it.contains('/') || it.contains('\\')) ? file(it).path : it
 } ?: {
     def build = ['python.exe', 'python'].collect {
         file("../cpython/$it") }.find { it.isFile() && it.canExecute() }
