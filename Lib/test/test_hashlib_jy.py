@@ -32,6 +32,14 @@ class HashlibTestCase(unittest.TestCase):
             self.assertEqual(h.hexdigest(), hashlib.sha256('ab').hexdigest())
         self.assertRaises(TypeError, hashlib.md5, 1)
 
+    def test_buffer_of_modified_array(self):
+        # The hash is of the current content, not that at some earlier export
+        a = array('i', [1, 2])
+        b = buffer(a)
+        self.assertEqual(hashlib.md5(b).digest(), hashlib.md5(a.tostring()).digest())
+        a[0] = 9
+        self.assertEqual(hashlib.md5(b).digest(), hashlib.md5(a.tostring()).digest())
+
 
 class Pbkdf2TestCase(unittest.TestCase):
     # Expected values were computed by OpenSSL (PKCS5_PBKDF2_HMAC), on which CPython
@@ -70,7 +78,12 @@ class Pbkdf2TestCase(unittest.TestCase):
         self.assertRaises(ValueError, f, 'sha1', 'p', 's', 1, 0)
         self.assertRaises(ValueError, f, 'nope', 'p', 's', 1)
         self.assertRaises(OverflowError, f, 'sha1', 'p', 's', 2**31)
+        self.assertRaises(TypeError, f, None, 'p', 's', 1)
+        self.assertRaises(TypeError, f, 1, 'p', 's', 1)
         self.assertRaises(TypeError, f, 'sha1', 1, 's', 1)
+        # A float iteration count is an error, not truncated
+        self.assertRaises(TypeError, f, 'sha1', 'p', 's', 1.9)
+        self.assertRaises(TypeError, f, 'sha1', 'p', 's', iterations=2.0)
         self.assertRaises(TypeError, f, 'sha1', 'p', 's')
 
 

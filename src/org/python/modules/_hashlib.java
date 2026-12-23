@@ -13,6 +13,7 @@ import org.python.core.Py;
 import org.python.core.PyArray;
 import org.python.core.PyBUF;
 import org.python.core.PyBuffer;
+import org.python.core.PyFloat;
 import org.python.core.PyFrozenSet;
 import org.python.core.PyObject;
 import org.python.core.PyString;
@@ -114,11 +115,21 @@ public class _hashlib implements ClassDictInit {
     public static PyString pbkdf2_hmac(PyObject[] args, String[] kws) {
         ArgParser ap = new ArgParser("pbkdf2_hmac", args, kws,
                 new String[] {"hash_name", "password", "salt", "iterations", "dklen"}, 4);
-        String name = ap.getString(0).toLowerCase();
+        String name = ap.getString(0);
+        if (name == null) {
+            // getString() converts None to null
+            throw Py.TypeError("pbkdf2_hmac() argument 1 must be string, not None");
+        }
+        name = name.toLowerCase();
         byte[] password = asBytes(ap.getPyObject(1),
                 "pbkdf2_hmac() argument 2 must be string or buffer");
         byte[] salt = asBytes(ap.getPyObject(2), "pbkdf2_hmac() argument 3 must be string or buffer");
-        long iterations = ap.getPyObject(3).asLong();
+        PyObject iterationsObj = ap.getPyObject(3);
+        if (iterationsObj instanceof PyFloat) {
+            // asLong() would truncate it. (CPython does truncate a float dklen.)
+            throw Py.TypeError("integer argument expected, got float");
+        }
+        long iterations = iterationsObj.asLong();
         PyObject dklenObj = ap.getPyObject(4, Py.None);
 
         if (algorithmMap.containsKey(name)) {
@@ -159,7 +170,7 @@ public class _hashlib implements ClassDictInit {
         byte[] dk = new byte[(int) dklen];
         byte[] block = new byte[salt.length + 4];
         System.arraycopy(salt, 0, block, 0, salt.length);
-        for (int b = 1, pos = 0; pos < dk.length; b++, pos += hLen) {
+        for (int b = 1, pos = 0; pos < dk.length; b++) {
             block[salt.length] = (byte) (b >>> 24);
             block[salt.length + 1] = (byte) (b >>> 16);
             block[salt.length + 2] = (byte) (b >>> 8);
@@ -172,7 +183,9 @@ public class _hashlib implements ClassDictInit {
                     t[i] ^= u[i];
                 }
             }
-            System.arraycopy(t, 0, dk, pos, Math.min(hLen, dk.length - pos));
+            int n = Math.min(hLen, dk.length - pos);
+            System.arraycopy(t, 0, dk, pos, n);
+            pos += n;
         }
         return Py.newString(StringUtil.fromBytes(dk));
     }

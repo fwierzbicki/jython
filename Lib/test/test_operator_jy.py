@@ -92,6 +92,40 @@ class CompareDigestTestCase(unittest.TestCase):
         self.assertTrue(cd(array('i', [1]), array('i', [1]).tostring()))
         self.assertFalse(cd(array('h', [1, 2]), array('i', [1, 2])))
 
+    def test_modified_array(self):
+        # The current content is compared, not that at some earlier export
+        from array import array
+        cd = operator._compare_digest
+        for typecode in 'bBhHiIlLfd':
+            a, b = array(typecode, [1, 2]), array(typecode, [1, 2])
+            self.assertTrue(cd(a, b))
+            a[0] = 9
+            self.assertFalse(cd(a, b))
+            b[0] = 9
+            self.assertTrue(cd(a, b))
+
+    def test_concurrent(self):
+        # Threads sharing an operand share its buffer, and must not upset the export count
+        import threading
+        cd = operator._compare_digest
+        token, shared = 'x' * 16, bytearray('x' * 16)
+        errors = []
+        def compare():
+            try:
+                for _ in xrange(20000):
+                    if not (cd(token, 'x' * 16) and cd(shared, 'x' * 16)):
+                        raise AssertionError("unequal")
+            except BaseException as e:
+                errors.append(e)
+        threads = [threading.Thread(target=compare) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [])
+        # No export is outstanding, so this may be resized
+        shared.append('y')
+
     def test_different_lengths(self):
         cd = operator._compare_digest
         self.assertFalse(cd('', 'a'))
